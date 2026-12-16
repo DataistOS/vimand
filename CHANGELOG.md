@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.1.4] - 2026-12-16
+
+### Added
+- Profile management, OTP verification, basic KYC level tracking (`vimand_profiles`), and theme/privacy/notification settings view (`AuthKycAndSettingsView`).
+- Consolidated dashboard state helper (`WalletDashboardState`) for total IRR net worth valuation across accounts.
+- Full dashboard tab integration across Phase 1 (Wallet & Ledger), Phase 2 (Gold/Crypto & Wealth/Pots), Phase 3 (Bills & Services), Phase 4 (Credit/BNPL, Business/Instruments, and Smart Insights/Support), and Account/Settings.
+- Additional ledger module filter chips for Phase 3 and Phase 4 flows (`bill`, `mobile`, `card_transfer`, `split_bill`, `bnpl`, `invoice`).
+
+### Changed
+- Extended `VimandUpupaRepository` with `saveProfile` and `recordInstrumentEvent` to persist profile/KYC state and financial instrument events in Upupa collections with local fallback support.
+
 ## [0.1.3] - 2026-12-16
 
 ### Added

@@ -1,36 +1,38 @@
 // lib/core/upupa/vimand_upupa_repository.dart
-// lib/core/upupa/vimand_upupa_repository.dart
 import 'dart:async';
 import 'dart:math';
 import 'package:upupa_dart/upupa_dart.dart';
+import '../../features/auth_kyc_settings/presentation/auth_kyc_settings_view.dart';
 import '../ledger/vimand_models.dart';
 import 'vimand_upupa_config.dart';
 
 class VimandDashboardSnapshot {
-  final String userDisplayName;
-  final String kycBadge;
+  final VimandProfile profile;
   final List<VimandAccount> accounts;
   final List<VimandLedgerEntry> recentLedger;
   final bool connectedToBackend;
 
   const VimandDashboardSnapshot({
-    required this.userDisplayName,
-    required this.kycBadge,
+    required this.profile,
     required this.accounts,
     required this.recentLedger,
     required this.connectedToBackend,
   });
 
+  String get userDisplayName => profile.fullName;
+
+  String get kycBadge => connectedToBackend
+      ? '${profile.kycLabel} · متصل به هدهد'
+      : '${profile.kycLabel} · حالت محلی';
+
   VimandDashboardSnapshot copyWith({
-    String? userDisplayName,
-    String? kycBadge,
+    VimandProfile? profile,
     List<VimandAccount>? accounts,
     List<VimandLedgerEntry>? recentLedger,
     bool? connectedToBackend,
   }) {
     return VimandDashboardSnapshot(
-      userDisplayName: userDisplayName ?? this.userDisplayName,
-      kycBadge: kycBadge ?? this.kycBadge,
+      profile: profile ?? this.profile,
       accounts: accounts ?? this.accounts,
       recentLedger: recentLedger ?? this.recentLedger,
       connectedToBackend: connectedToBackend ?? this.connectedToBackend,
@@ -51,6 +53,24 @@ class VimandUpupaRepository {
 
   Future<VimandDashboardSnapshot> fetchSnapshot() async {
     try {
+      VimandProfile loadedProfile = const VimandProfile(
+        fullName: 'کاربر ویمند',
+        phone: '09120000000',
+        nationalId: '',
+        kycLevel: 1,
+      );
+
+      try {
+        final profileRecords = await client.records.getList(
+          VimandUpupaConfig.profilesCollection,
+        );
+        if (profileRecords.isNotEmpty) {
+          loadedProfile = VimandProfile.fromMap(
+            _recordToMap(profileRecords.first),
+          );
+        }
+      } catch (_) {}
+
       final accountRecords = await client.records.getList(
         VimandUpupaConfig.accountsCollection,
       );
@@ -66,27 +86,64 @@ class VimandUpupaRepository {
           .toList();
 
       if (parsedAccounts.isEmpty && parsedLedger.isEmpty) {
-        return _seedSnapshot(connected: true);
+        return _seedSnapshot(connected: true, profile: loadedProfile);
       }
 
       return VimandDashboardSnapshot(
-        userDisplayName: 'کاربر ویمند',
-        kycBadge: 'متصل به هدهد (Upupa)',
+        profile: loadedProfile,
         accounts: parsedAccounts.isNotEmpty
             ? parsedAccounts
-            : _seedSnapshot(connected: true).accounts,
+            : _seedSnapshot(connected: true, profile: loadedProfile).accounts,
         recentLedger: parsedLedger,
         connectedToBackend: true,
       );
     } catch (_) {
-      return _seedSnapshot(connected: false);
+      return _seedSnapshot(
+        connected: false,
+        profile: const VimandProfile(
+          fullName: 'کاربر ویمند',
+          phone: '09120000000',
+          nationalId: '',
+          kycLevel: 1,
+        ),
+      );
     }
+  }
+
+  Future<VimandDashboardSnapshot> saveProfile({
+    required VimandDashboardSnapshot current,
+    required VimandProfile updatedProfile,
+  }) async {
+    if (current.connectedToBackend) {
+      try {
+        await client.records.create(VimandUpupaConfig.profilesCollection, {
+          if (config.userId != null) 'user_id': config.userId,
+          ...updatedProfile.toMap(),
+        });
+      } catch (_) {}
+    }
+    return current.copyWith(profile: updatedProfile);
+  }
+
+  Future<void> recordInstrumentEvent({
+    required bool connected,
+    required String kind,
+    required Map<String, dynamic> payload,
+  }) async {
+    if (!connected) return;
+    try {
+      await client.records.create(VimandUpupaConfig.instrumentsCollection, {
+        if (config.userId != null) 'user_id': config.userId,
+        'kind': kind,
+        'payload': payload,
+      });
+    } catch (_) {}
   }
 
   Future<VimandDashboardSnapshot> applyWalletOperation({
     required VimandDashboardSnapshot current,
-    required String direction, // credit | debit
-    required String module, // wallet | p2p
+    required String direction,
+    required String module,
     required String title,
     required double amount,
     String? counterparty,
@@ -135,7 +192,7 @@ class VimandUpupaRepository {
 
   Future<VimandDashboardSnapshot> tradeAsset({
     required VimandDashboardSnapshot current,
-    required VimandAccountType assetType, // gold | crypto
+    required VimandAccountType assetType,
     required bool isBuy,
     required double irrAmount,
     required double unitPriceIrr,
@@ -362,9 +419,7 @@ class VimandUpupaRepository {
         if (entry.metadata != null) 'metadata': entry.metadata,
       });
       await _persistAccountBalance(connected: connected, account: account);
-    } catch (_) {
-      // Keep local optimistic update if backend record write fails
-    }
+    } catch (_) {}
   }
 
   Future<void> _persistAccountBalance({
@@ -401,11 +456,13 @@ class VimandUpupaRepository {
     client.dispose();
   }
 
-  VimandDashboardSnapshot _seedSnapshot({required bool connected}) {
+  VimandDashboardSnapshot _seedSnapshot({
+    required bool connected,
+    required VimandProfile profile,
+  }) {
     final now = DateTime.now();
     return VimandDashboardSnapshot(
-      userDisplayName: 'کاربر ویمند',
-      kycBadge: connected ? 'متصل به هدهد' : 'حالت آفلاین / محلی',
+      profile: profile,
       connectedToBackend: connected,
       accounts: const [
         VimandAccount(
