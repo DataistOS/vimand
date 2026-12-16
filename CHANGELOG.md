@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.3] - 2026-12-16
+
+### Added
+- Phase 4 domain models (`phase_four_models.dart`) covering virtual cards (`VimandVirtualCard`), BNPL installment plans (`BnplInstallmentPlan`), merchant invoices (`VimandMerchantInvoice`), digital cheques/promissory notes (`VimandCreditInstrument`), and ledger-linked support tickets (`VimandSupportTicket`).
+- Virtual card management, dynamic credit line estimation, and BNPL installment schedule calculator with first-installment ledger payment (`CreditAndBnplView`).
+- Merchant invoice generation with copyable payment links and settlement actions, alongside digital cheque and promissory note registration and settlement (`BusinessAndInstrumentsView`).
+- Loyalty points and cashback estimation, behavioral cash-flow/spending module breakdown, and transaction-linked support ticketing (`SmartInsightsAndSupportView`).
+
 ## [0.1.2] - 2026-12-16
 
 ### Added
