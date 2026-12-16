@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.2] - 2026-12-16
+
+### Added
+- Everyday payments and bill services view (`BillsAndServicesView`) covering card transfers/gateway, mobile top-up/data packages, utility bills, recurring auto-pay subscriptions, and group expense splitting (`Split Bill`) with per-member share calculation.
+- Supplementary lifestyle and travel modules covering vehicle services, insurance, travel/event tickets, and vouchers/discounts.
+- `payEverydayService` method in `VimandUpupaRepository` for wallet balance validation, balance updates, and immutable ledger recording with module metadata.
+
 ## [0.1.1] - 2026-12-16
 
 ### Added

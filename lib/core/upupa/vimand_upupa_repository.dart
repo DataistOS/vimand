@@ -1,3 +1,5 @@
+// lib/core/upupa/vimand_upupa_repository.dart
+// lib/core/upupa/vimand_upupa_repository.dart
 import 'dart:async';
 import 'dart:math';
 import 'package:upupa_dart/upupa_dart.dart';
@@ -278,6 +280,57 @@ class VimandUpupaRepository {
       account: updatedWallet,
       entry: entry,
     );
+
+    return current.copyWith(
+      accounts: nextAccounts,
+      recentLedger: [entry, ...current.recentLedger],
+    );
+  }
+
+  Future<VimandDashboardSnapshot> payEverydayService({
+    required VimandDashboardSnapshot current,
+    required String module,
+    required String title,
+    required double amount,
+    String? counterparty,
+    Map<String, dynamic>? metadata,
+  }) async {
+    if (amount <= 0) return current;
+
+    final walletIdx = current.accounts.indexWhere(
+      (a) => a.accountType == VimandAccountType.wallet,
+    );
+    if (walletIdx == -1) return current;
+
+    final wallet = current.accounts[walletIdx];
+    if (amount > wallet.availableBalance) return current;
+
+    final nextWalletBalance = wallet.balance - amount;
+    final updatedWallet = wallet.copyWith(balance: nextWalletBalance);
+
+    final entry = VimandLedgerEntry(
+      id: 'tx_${DateTime.now().microsecondsSinceEpoch}',
+      trackingCode: _nextTrackingCode(),
+      direction: 'debit',
+      module: module,
+      title: title,
+      amount: amount,
+      currency: 'IRR',
+      balanceAfter: nextWalletBalance,
+      status: 'completed',
+      counterparty: counterparty,
+      metadata: metadata,
+      createdAt: DateTime.now(),
+    );
+
+    await _persistLedgerAndAccount(
+      connected: current.connectedToBackend,
+      account: updatedWallet,
+      entry: entry,
+    );
+
+    final nextAccounts = List<VimandAccount>.from(current.accounts);
+    nextAccounts[walletIdx] = updatedWallet;
 
     return current.copyWith(
       accounts: nextAccounts,
