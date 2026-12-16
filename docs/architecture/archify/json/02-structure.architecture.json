@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "02 - VimanD Modular Feature Structure",
+    "output": "02-structure.html"
+  },
+  "components": [
+    {
+      "id": "core_ledger_upupa",
+      "label": "Core: Ledger & Upupa",
+      "type": "backend",
+      "pos": [40, 60],
+      "size": [205, 70]
+    },
+    {
+      "id": "phase1_wallet_ledger",
+      "label": "Phase 1: Wallet & Ledger",
+      "type": "frontend",
+      "pos": [275, 60],
+      "size": [205, 70]
+    },
+    {
+      "id": "phase2_invest_wealth",
+      "label": "Phase 2: Gold, Pots & Wealth",
+      "type": "frontend",
+      "pos": [510, 60],
+      "size": [230, 70]
+    },
+    {
+      "id": "phase3_bills_services",
+      "label": "Phase 3: Bills & Services",
+      "type": "frontend",
+      "pos": [40, 190],
+      "size": [230, 70]
+    },
+    {
+      "id": "phase4_credit_business",
+      "label": "Phase 4: BNPL & Business",
+      "type": "frontend",
+      "pos": [300, 190],
+      "size": [223, 70]
+    },
+    {
+      "id": "auth_kyc_settings",
+      "label": "Auth, OTP/KYC & Settings",
+      "type": "security",
+      "pos": [550, 190],
+      "size": [204, 70]
+    }
+  ]
+}

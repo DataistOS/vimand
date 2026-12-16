@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "01 - VimanD Context & Upupa Ecosystem (v0.1.4)",
+    "output": "01-context.html"
+  },
+  "components": [
+    {
+      "id": "vimand_flutter_app",
+      "label": "VimanD Flutter App",
+      "type": "frontend",
+      "pos": [40, 80],
+      "size": [204, 70]
+    },
+    {
+      "id": "upupa_dart_client",
+      "label": "upupa_dart (REST & SSE)",
+      "type": "messagebus",
+      "pos": [275, 80],
+      "size": [190, 70]
+    },
+    {
+      "id": "upupa_backend",
+      "label": "Upupa Backend Collections",
+      "type": "backend",
+      "pos": [495, 80],
+      "size": [220, 70]
+    },
+    {
+      "id": "dataiso_packaging",
+      "label": "DataistOS .deb Build",
+      "type": "external",
+      "pos": [275, 210],
+      "size": [190, 70]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Upupa Collections & Ecosystem",
+      "items": [
+        "vimand_profiles, vimand_accounts, vimand_ledger, vimand_instruments",
+        "RTL Persian layout + Light/Dark financial themes",
+        "Integrated into DataistOS dataiso ecosystem-build"
+      ]
+    }
+  ]
+}

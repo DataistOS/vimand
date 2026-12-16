@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "525116ba-444d-4e71-81d6-ddc94af1abac",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/home/hadi/5ec0ndbr42n/biological_system/nervous_system/central_nervous_system/brain/mind/memory/founder_loc/ftdc_ir/srv_repositories/vimand/docs/architecture/archify/json/vimand.architecture.json",
+  "output": "/home/hadi/5ec0ndbr42n/biological_system/nervous_system/central_nervous_system/brain/mind/memory/founder_loc/ftdc_ir/srv_repositories/vimand/docs/architecture/archify/html/vimand.html",
+  "specification": {
+    "sha256": "c49dd9b7171d284834406ac05e133c3938719cb854e2971872a0111660c6ed84",
+    "bytes": 820
+  },
+  "artifact": {
+    "sha256": "521380f1cd451c1eaa47f0a3e60301751af98ad5409f52d9f12299af65e8f6c2",
+    "bytes": 926460
+  }
+}

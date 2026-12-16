@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "04 - VimanD State Lifecycle & Filtering",
+    "output": "04-states.html"
+  },
+  "components": [
+    {
+      "id": "initial_loading",
+      "label": "initial_loading",
+      "type": "frontend",
+      "pos": [40, 80],
+      "size": [195, 65]
+    },
+    {
+      "id": "live_sse_sync",
+      "label": "Live Upupa SSE Stream",
+      "type": "messagebus",
+      "pos": [265, 80],
+      "size": [180, 65]
+    },
+    {
+      "id": "offline_fallback",
+      "label": "Local Offline Fallback",
+      "type": "database",
+      "pos": [265, 195],
+      "size": [180, 65]
+    },
+    {
+      "id": "dashboard_tabs_filters",
+      "label": "6-Tab Dashboard & Filters",
+      "type": "frontend",
+      "pos": [475, 80],
+      "size": [205, 65]
+    },
+    {
+      "id": "receipt_and_tickets",
+      "label": "receipt_and_tickets",
+      "type": "backend",
+      "pos": [475, 195],
+      "size": [210, 65]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "slate",
+      "title": "initial_loading",
+      "items": [
+        "Snapshot Loading & WalletDashboardState net worth valuation"
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "receipt_and_tickets",
+      "items": [
+        "Receipts with tracking codes & transaction-linked support tickets"
+      ]
+    }
+  ]
+}

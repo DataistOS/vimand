@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "VimanD Super App Architecture Overview (v0.1.4)",
+    "output": "vimand.html"
+  },
+  "components": [
+    {
+      "id": "vimand_dashboard",
+      "label": "VimandDashboardPage",
+      "type": "frontend",
+      "pos": [45, 90],
+      "size": [204, 70]
+    },
+    {
+      "id": "wealth_and_invest",
+      "label": "Gold, Crypto & Wealth",
+      "type": "backend",
+      "pos": [280, 45],
+      "size": [205, 65]
+    },
+    {
+      "id": "services_and_credit",
+      "label": "Bills, Cards & BNPL",
+      "type": "backend",
+      "pos": [280, 145],
+      "size": [205, 65]
+    },
+    {
+      "id": "business_ai_kyc",
+      "label": "Business, AI & KYC",
+      "type": "security",
+      "pos": [515, 90],
+      "size": [230, 70]
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "03 - VimanD Financial & Ledger Flows",
+    "output": "03-flows.html"
+  },
+  "components": [
+    {
+      "id": "ui_action_trigger",
+      "label": "ui_action_trigger",
+      "type": "frontend",
+      "pos": [40, 85],
+      "size": [205, 70]
+    },
+    {
+      "id": "balance_validation",
+      "label": "balance_validation",
+      "type": "security",
+      "pos": [275, 85],
+      "size": [190, 70]
+    },
+    {
+      "id": "repository_orchestrator",
+      "label": "VimandUpupaRepository",
+      "type": "backend",
+      "pos": [495, 85],
+      "size": [195, 70]
+    },
+    {
+      "id": "ledger_audit_store",
+      "label": "vimand_ledger Audit",
+      "type": "database",
+      "pos": [275, 220],
+      "size": [205, 70]
+    },
+    {
+      "id": "accounts_instruments_store",
+      "label": "accounts_instruments_store",
+      "type": "database",
+      "pos": [510, 220],
+      "size": [220, 70]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "slate",
+      "title": "ui_action_trigger",
+      "items": [
+        "User Action: Wallet, P2P, Gold/USDT, Saving Pots, Bills/Split, BNPL & Invoices"
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "balance_validation",
+      "items": [
+        "Available balance check, card limit check, and optimistic local fallback"
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "accounts_instruments_store",
+      "items": [
+        "vimand_accounts, vimand_profiles & vimand_instruments records"
+      ]
+    }
+  ]
+}
