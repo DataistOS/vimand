@@ -1,4 +1,3 @@
-// lib/core/ledger/vimand_models.dart
 enum VimandAccountType {
   wallet,
   savingPot,
@@ -30,6 +29,7 @@ class VimandAccount {
   final String currency;
   final double balance;
   final double blockedBalance;
+  final double? targetAmount;
   final String status;
 
   const VimandAccount({
@@ -39,11 +39,37 @@ class VimandAccount {
     required this.currency,
     required this.balance,
     this.blockedBalance = 0,
+    this.targetAmount,
     this.status = 'active',
   });
 
   double get availableBalance =>
       (balance - blockedBalance).clamp(0, double.infinity);
+
+  double get goalProgress {
+    final target = targetAmount ?? 0;
+    if (target <= 0) return 0;
+    return (balance / target).clamp(0.0, 1.0);
+  }
+
+  VimandAccount copyWith({
+    String? title,
+    double? balance,
+    double? blockedBalance,
+    double? targetAmount,
+    String? status,
+  }) {
+    return VimandAccount(
+      id: id,
+      title: title ?? this.title,
+      accountType: accountType,
+      currency: currency,
+      balance: balance ?? this.balance,
+      blockedBalance: blockedBalance ?? this.blockedBalance,
+      targetAmount: targetAmount ?? this.targetAmount,
+      status: status ?? this.status,
+    );
+  }
 
   factory VimandAccount.fromMap(Map<String, dynamic> map) {
     return VimandAccount(
@@ -55,6 +81,9 @@ class VimandAccount {
       currency: (map['currency'] ?? 'IRR').toString(),
       balance: _toDouble(map['balance']),
       blockedBalance: _toDouble(map['blocked_balance']),
+      targetAmount: map['target_amount'] != null
+          ? _toDouble(map['target_amount'])
+          : null,
       status: (map['status'] ?? 'active').toString(),
     );
   }
@@ -76,6 +105,7 @@ class VimandLedgerEntry {
   final double balanceAfter;
   final String status;
   final String? counterparty;
+  final Map<String, dynamic>? metadata;
   final DateTime createdAt;
 
   const VimandLedgerEntry({
@@ -89,6 +119,7 @@ class VimandLedgerEntry {
     required this.balanceAfter,
     required this.status,
     this.counterparty,
+    this.metadata,
     required this.createdAt,
   });
 
@@ -107,6 +138,9 @@ class VimandLedgerEntry {
       balanceAfter: VimandAccount._toDouble(map['balance_after']),
       status: (map['status'] ?? 'completed').toString(),
       counterparty: map['counterparty']?.toString(),
+      metadata: map['metadata'] is Map<String, dynamic>
+          ? map['metadata'] as Map<String, dynamic>
+          : null,
       createdAt: DateTime.tryParse(createdRaw ?? '') ?? DateTime.now(),
     );
   }

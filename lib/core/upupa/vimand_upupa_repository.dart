@@ -99,17 +99,9 @@ class VimandUpupaRepository {
         ? wallet.balance + amount
         : (wallet.balance - amount).clamp(0.0, double.infinity);
 
-    final updatedWallet = VimandAccount(
-      id: wallet.id,
-      title: wallet.title,
-      accountType: wallet.accountType,
-      currency: wallet.currency,
-      balance: nextBalance,
-      blockedBalance: wallet.blockedBalance,
-      status: wallet.status,
-    );
+    final updatedWallet = wallet.copyWith(balance: nextBalance);
+    final trackingCode = _nextTrackingCode();
 
-    final trackingCode = 'VMD-${100000 + Random().nextInt(899999)}';
     final newEntry = VimandLedgerEntry(
       id: 'tx_${DateTime.now().microsecondsSinceEpoch}',
       trackingCode: trackingCode,
@@ -124,34 +116,11 @@ class VimandUpupaRepository {
       createdAt: DateTime.now(),
     );
 
-    if (current.connectedToBackend) {
-      try {
-        await client.records.create(VimandUpupaConfig.ledgerCollection, {
-          if (config.userId != null) 'user_id': config.userId,
-          'account_id': wallet.id,
-          'tracking_code': trackingCode,
-          'direction': direction,
-          'module': module,
-          'title': title,
-          'amount': amount,
-          'fee': 0,
-          'currency': wallet.currency,
-          'balance_after': nextBalance,
-          'status': 'completed',
-          if (counterparty != null && counterparty.isNotEmpty)
-            'counterparty': counterparty,
-        });
-        if (wallet.id != 'acc_wallet_main') {
-          await client.records.update(
-            VimandUpupaConfig.accountsCollection,
-            wallet.id,
-            {'balance': nextBalance},
-          );
-        }
-      } catch (_) {
-        // Keep local optimistic update if backend record write fails
-      }
-    }
+    await _persistLedgerAndAccount(
+      connected: current.connectedToBackend,
+      account: updatedWallet,
+      entry: newEntry,
+    );
 
     final nextAccounts = List<VimandAccount>.from(current.accounts);
     nextAccounts[walletIndex] = updatedWallet;
@@ -161,6 +130,205 @@ class VimandUpupaRepository {
       recentLedger: [newEntry, ...current.recentLedger],
     );
   }
+
+  Future<VimandDashboardSnapshot> tradeAsset({
+    required VimandDashboardSnapshot current,
+    required VimandAccountType assetType, // gold | crypto
+    required bool isBuy,
+    required double irrAmount,
+    required double unitPriceIrr,
+  }) async {
+    if (irrAmount <= 0 || unitPriceIrr <= 0) return current;
+
+    final walletIdx = current.accounts.indexWhere(
+      (a) => a.accountType == VimandAccountType.wallet,
+    );
+    final assetIdx = current.accounts.indexWhere(
+      (a) => a.accountType == assetType,
+    );
+    if (walletIdx == -1 || assetIdx == -1) return current;
+
+    final wallet = current.accounts[walletIdx];
+    final asset = current.accounts[assetIdx];
+    final assetUnits = irrAmount / unitPriceIrr;
+
+    if (isBuy && irrAmount > wallet.availableBalance) return current;
+    if (!isBuy && assetUnits > asset.availableBalance) return current;
+
+    final nextWalletBalance = isBuy
+        ? wallet.balance - irrAmount
+        : wallet.balance + irrAmount;
+    final nextAssetBalance = isBuy
+        ? asset.balance + assetUnits
+        : asset.balance - assetUnits;
+
+    final updatedWallet = wallet.copyWith(balance: nextWalletBalance);
+    final updatedAsset = asset.copyWith(balance: nextAssetBalance);
+
+    final isGold = assetType == VimandAccountType.gold;
+    final moduleName = isGold ? 'gold' : 'crypto';
+    final unitLabel = isGold ? 'گرم طلای ۱۸ عیار' : 'تتر (USDT)';
+    final formattedUnits = assetUnits.toStringAsFixed(isGold ? 3 : 2);
+    final title = isBuy
+        ? 'خرید $formattedUnits $unitLabel'
+        : 'فروش $formattedUnits $unitLabel';
+
+    final entry = VimandLedgerEntry(
+      id: 'tx_${DateTime.now().microsecondsSinceEpoch}',
+      trackingCode: _nextTrackingCode(),
+      direction: isBuy ? 'debit' : 'credit',
+      module: moduleName,
+      title: title,
+      amount: irrAmount,
+      currency: 'IRR',
+      balanceAfter: nextWalletBalance,
+      status: 'completed',
+      counterparty: isGold ? 'بازار طلای ویمند' : 'صرافی تتر ویمند',
+      metadata: {
+        'asset_units': assetUnits,
+        'unit_price_irr': unitPriceIrr,
+        'asset_currency': asset.currency,
+      },
+      createdAt: DateTime.now(),
+    );
+
+    await _persistLedgerAndAccount(
+      connected: current.connectedToBackend,
+      account: updatedWallet,
+      entry: entry,
+    );
+    await _persistAccountBalance(
+      connected: current.connectedToBackend,
+      account: updatedAsset,
+    );
+
+    final nextAccounts = List<VimandAccount>.from(current.accounts);
+    nextAccounts[walletIdx] = updatedWallet;
+    nextAccounts[assetIdx] = updatedAsset;
+
+    return current.copyWith(
+      accounts: nextAccounts,
+      recentLedger: [entry, ...current.recentLedger],
+    );
+  }
+
+  Future<VimandDashboardSnapshot> depositOrCreateSavingPot({
+    required VimandDashboardSnapshot current,
+    String? existingPotId,
+    required String title,
+    required double targetAmount,
+    required double depositIrr,
+  }) async {
+    final walletIdx = current.accounts.indexWhere(
+      (a) => a.accountType == VimandAccountType.wallet,
+    );
+    if (walletIdx == -1) return current;
+
+    final wallet = current.accounts[walletIdx];
+    if (depositIrr < 0 || depositIrr > wallet.availableBalance) return current;
+
+    final nextAccounts = List<VimandAccount>.from(current.accounts);
+    VimandAccount targetPot;
+
+    if (existingPotId != null) {
+      final potIdx = nextAccounts.indexWhere((a) => a.id == existingPotId);
+      if (potIdx == -1) return current;
+      final existing = nextAccounts[potIdx];
+      targetPot = existing.copyWith(
+        balance: existing.balance + depositIrr,
+        targetAmount: targetAmount > 0 ? targetAmount : existing.targetAmount,
+      );
+      nextAccounts[potIdx] = targetPot;
+    } else {
+      targetPot = VimandAccount(
+        id: 'pot_${DateTime.now().millisecondsSinceEpoch}',
+        title: title,
+        accountType: VimandAccountType.savingPot,
+        currency: 'IRR',
+        balance: depositIrr,
+        targetAmount: targetAmount > 0 ? targetAmount : 20000000,
+      );
+      nextAccounts.add(targetPot);
+    }
+
+    if (depositIrr == 0) {
+      return current.copyWith(accounts: nextAccounts);
+    }
+
+    final nextWalletBalance = wallet.balance - depositIrr;
+    final updatedWallet = wallet.copyWith(balance: nextWalletBalance);
+    nextAccounts[walletIdx] = updatedWallet;
+
+    final entry = VimandLedgerEntry(
+      id: 'tx_${DateTime.now().microsecondsSinceEpoch}',
+      trackingCode: _nextTrackingCode(),
+      direction: 'debit',
+      module: 'saving_pot',
+      title: 'واریز به صندوق «${targetPot.title}»',
+      amount: depositIrr,
+      currency: 'IRR',
+      balanceAfter: nextWalletBalance,
+      status: 'completed',
+      counterparty: targetPot.title,
+      createdAt: DateTime.now(),
+    );
+
+    await _persistLedgerAndAccount(
+      connected: current.connectedToBackend,
+      account: updatedWallet,
+      entry: entry,
+    );
+
+    return current.copyWith(
+      accounts: nextAccounts,
+      recentLedger: [entry, ...current.recentLedger],
+    );
+  }
+
+  Future<void> _persistLedgerAndAccount({
+    required bool connected,
+    required VimandAccount account,
+    required VimandLedgerEntry entry,
+  }) async {
+    if (!connected) return;
+    try {
+      await client.records.create(VimandUpupaConfig.ledgerCollection, {
+        if (config.userId != null) 'user_id': config.userId,
+        'account_id': account.id,
+        'tracking_code': entry.trackingCode,
+        'direction': entry.direction,
+        'module': entry.module,
+        'title': entry.title,
+        'amount': entry.amount,
+        'fee': 0,
+        'currency': entry.currency,
+        'balance_after': entry.balanceAfter,
+        'status': entry.status,
+        if (entry.counterparty != null && entry.counterparty!.isNotEmpty)
+          'counterparty': entry.counterparty,
+        if (entry.metadata != null) 'metadata': entry.metadata,
+      });
+      await _persistAccountBalance(connected: connected, account: account);
+    } catch (_) {
+      // Keep local optimistic update if backend record write fails
+    }
+  }
+
+  Future<void> _persistAccountBalance({
+    required bool connected,
+    required VimandAccount account,
+  }) async {
+    if (!connected || account.id.startsWith('acc_')) return;
+    try {
+      await client.records.update(
+        VimandUpupaConfig.accountsCollection,
+        account.id,
+        {'balance': account.balance},
+      );
+    } catch (_) {}
+  }
+
+  String _nextTrackingCode() => 'VMD-${100000 + Random().nextInt(899999)}';
 
   Map<String, dynamic> _recordToMap(dynamic record) {
     if (record is Map<String, dynamic>) return record;
@@ -196,17 +364,25 @@ class VimandUpupaRepository {
         ),
         VimandAccount(
           id: 'acc_saving_trip',
-          title: 'صندوق پس‌انداز',
+          title: 'صندوق سفر شمال',
           accountType: VimandAccountType.savingPot,
           currency: 'IRR',
           balance: 12000000,
+          targetAmount: 20000000,
         ),
         VimandAccount(
           id: 'acc_gold',
-          title: 'دارایی طلا',
+          title: 'طلای آب‌شده ۱۸ عیار',
           accountType: VimandAccountType.gold,
           currency: 'GOLD_GR',
           balance: 1.45,
+        ),
+        VimandAccount(
+          id: 'acc_crypto_usdt',
+          title: 'کیف پول تتر (USDT)',
+          accountType: VimandAccountType.crypto,
+          currency: 'USDT',
+          balance: 185.0,
         ),
       ],
       recentLedger: [
